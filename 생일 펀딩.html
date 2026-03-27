@@ -1,148 +1,236 @@
 <!DOCTYPE html>
-<head> <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
-  
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>생일 펀딩</title>
-  <style>
-    body {
-      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-      background-color: #f5f6fa;
-      padding: 50px 20px;
-    }
-    .box {
-      max-width: 400px;
-      margin: auto;
-      padding: 20px;
-      border-radius: 20px;
-      background: white;
-      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-      text-align: center;
-    }
-    .bar {
-      background: #ddd;
-      border-radius: 10px;
-      margin: 15px 0;
-      overflow: hidden;
-    }
-    .progress {
-      height: 20px;
-      background: #ff6b81;
-      width: 0%;
-      transition: width 0.5s ease-in-out;
-    }
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 10px;
-      border: none;
-      border-radius: 10px;
-      background-color: #ff4757;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:hover {
-      background-color: #ff6b81;
-    }
-    input {
-      width: calc(100% - 30px);
-      padding: 10px 15px;
-      margin-bottom: 10px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-    }
-    #form {
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px solid #eee;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎂 생일 펀딩</title>
+
+<!-- 카카오 SDK -->
+<script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
+
+<style>
+body {
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: linear-gradient(135deg, #ffe6eb, #fff);
+  padding: 40px 15px;
+}
+
+.box {
+  max-width: 420px;
+  margin: auto;
+  padding: 25px;
+  border-radius: 25px;
+  background: white;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.bar {
+  background: #eee;
+  border-radius: 15px;
+  margin: 15px 0;
+  overflow: hidden;
+}
+
+.progress {
+  height: 20px;
+  background: linear-gradient(90deg, #ff6b81, #ff9a9e);
+  width: 0%;
+  transition: 0.5s;
+}
+
+.price-buttons {
+  display: flex;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.price-buttons button {
+  flex: 1;
+  padding: 15px;
+  border-radius: 15px;
+  border: none;
+  background: #f1f3f5;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.price-buttons button.active {
+  background: #ff6b81;
+  color: white;
+}
+
+#payBtn {
+  background: #ccc;
+  color: white;
+  font-size: 18px;
+  padding: 15px;
+  border-radius: 15px;
+  border: none;
+}
+
+#payBtn.active {
+  background: #ff6b81;
+}
+
+.share-btn {
+  background: #fee500;
+  color: #3c1e1e;
+  margin-top: 10px;
+}
+
+/* 팝업 */
+#popup {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.5);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.popup-content {
+  background:white;
+  padding:30px;
+  border-radius:20px;
+  animation: pop 0.4s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0.7); opacity:0; }
+  to { transform: scale(1); opacity:1; }
+}
+</style>
 </head>
+
 <body>
-  <div class="box">
-    <h2>🎂 생일 펀딩</h2>
-    <p id="amount">₩0 / ₩300,000</p>
 
-    <div class="bar">
-      <div class="progress" id="progress"></div>
-    </div>
+<div class="box">
+  <h2>🎂 생일 선물 펀딩</h2>
 
-    <p id="percent">0.0%</p>
+  <p id="amount">₩0 / ₩300,000</p>
 
-    <button onclick="show()">후원하기</button>
-
-    <div id="form" style="display:none;">
-      <p style="font-weight: bold; color: #333;">카카오뱅크 123-456-7890</p>
-      <input id="name" placeholder="이름">
-      <input id="money" type="number" placeholder="금액">
-      <button onclick="fund()">입금 완료</button>
-    </div>
+  <div class="bar">
+    <div class="progress" id="progress"></div>
   </div>
 
-  <script>
-  const goal = 300000;
+  <p id="percent">0.0%</p>
 
-  function updateUI(total) {
-    const percent = Math.min((total / goal) * 100, 100);
-    document.getElementById("amount").innerText = `₩${total.toLocaleString()} / ₩${goal.toLocaleString()}`;
-    document.getElementById("percent").innerText = percent.toFixed(1) + "%";
-    document.getElementById("progress").style.width = percent + "%";
-  }
+  <h4>선물 금액 선택 🎁</h4>
 
-  // 브라우저 로컬 저장소에서 데이터 불러오기
-  function loadData() {
-    try {
-      const savedData = localStorage.getItem("birthday_funding_total");
-      const total = savedData ? parseInt(savedData) : 0;
-      updateUI(total);
-    } catch(err) {
-      console.error("데이터 로드 실패:", err);
-      updateUI(0);
-    }
-  }
+  <div class="price-buttons">
+    <button onclick="selectAmount(5000)">5,000원</button>
+    <button onclick="selectAmount(10000)">10,000원</button>
+    <button onclick="selectAmount(30000)">30,000원</button>
+  </div>
 
-  // 페이지 열릴 때 로드
-  loadData();
+  <button id="payBtn" onclick="fund()" disabled>
+    금액 선택 후 참여하기
+  </button>
 
-  function show(){
-    document.getElementById("form").style.display="block";
-  }
+  <button class="share-btn" onclick="shareKakao()">
+    카카오톡으로 공유하기 💬
+  </button>
+</div>
 
-  function fund(){
-    const name = document.getElementById("name").value;
-    const money = parseInt(document.getElementById("money").value);
+<!-- 팝업 -->
+<div id="popup">
+  <div class="popup-content">
+    <h2>🎉 감사합니다!</h2>
+    <p>덕분에 생일이 더 특별해졌어요 💖</p>
+  </div>
+</div>
 
-    if (!name || isNaN(money) || money <= 0) {
-      alert("이름과 정확한 금액을 입력해주세요.");
-      return;
-    }
+<script>
+// 카카오 초기화
+Kakao.init('YOUR_JAVASCRIPT_KEY');
 
-    try {
-      // 기존 모금액 가져오기
-      const savedData = localStorage.getItem("birthday_funding_total");
-      const currentTotal = savedData ? parseInt(savedData) : 0;
-      
-      // 금액 추가
-      const newTotal = currentTotal + money;
-      localStorage.setItem("birthday_funding_total", newTotal.toString());
-      
-      // UI 업데이트
-      updateUI(newTotal);
+// 목표 금액
+const goal = 300000;
+let selectedAmount = 0;
 
-      alert("🎉 감사합니다!");
-      
-      // 입력창 초기화 및 숨기기
-      document.getElementById("name").value = "";
-      document.getElementById("money").value = "";
-      document.getElementById("form").style.display="none";
-    } catch(err) {
-      alert("오류가 발생했습니다.");
-    }
-  }
-  </script>
+// UI 업데이트
+function updateUI(total) {
+  const percent = Math.min((total / goal) * 100, 100);
+  document.getElementById("amount").innerText =
+    `₩${total.toLocaleString()} / ₩${goal.toLocaleString()}`;
+  document.getElementById("percent").innerText =
+    percent.toFixed(1) + "%";
+  document.getElementById("progress").style.width =
+    percent + "%";
+}
+
+// 초기 로드
+function loadData() {
+  const saved = localStorage.getItem("birthday_funding_total");
+  const total = saved ? parseInt(saved) : 0;
+  updateUI(total);
+}
+loadData();
+
+// 금액 선택
+function selectAmount(amount){
+  selectedAmount = amount;
+
+  document.querySelectorAll(".price-buttons button")
+    .forEach(btn => btn.classList.remove("active"));
+
+  event.target.classList.add("active");
+
+  const payBtn = document.getElementById("payBtn");
+  payBtn.disabled = false;
+  payBtn.classList.add("active");
+  payBtn.innerText = amount.toLocaleString() + "원 참여하기";
+}
+
+// 펀딩 참여
+function fund(){
+  if(selectedAmount === 0) return;
+
+  const saved = localStorage.getItem("birthday_funding_total");
+  const current = saved ? parseInt(saved) : 0;
+
+  const newTotal = current + selectedAmount;
+  localStorage.setItem("birthday_funding_total", newTotal);
+
+  updateUI(newTotal);
+  showPopup();
+}
+
+// 팝업
+function showPopup(){
+  document.getElementById("popup").style.display = "flex";
+  setTimeout(()=>{
+    document.getElementById("popup").style.display = "none";
+  },2000);
+}
+
+// 카카오 공유
+function shareKakao(){
+  Kakao.Link.sendDefault({
+    objectType: 'feed',
+    content: {
+      title: '🎁 나 생일인데 같이 선물해줄래?',
+      description: '커피 한 잔 값으로 참여 가능 ☕💖',
+      imageUrl: 'https://via.placeholder.com/300',
+      link: {
+        mobileWebUrl: window.location.href,
+        webUrl: window.location.href
+      }
+    },
+    buttons: [
+      {
+        title: '펀딩 참여하기',
+        link: {
+          mobileWebUrl: window.location.href,
+          webUrl: window.location.href
+        }
+      }
+    ]
+  });
+}
+</script>
+
 </body>
 </html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>생일 펀딩</title>
+  <style>
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: #f5f6fa;
+      padding: 50px 20px;
+    }
+    .box {
+      max-width: 400px;
+      margin: auto;
+      padding: 20px;
+      border-radius: 20px;
+      background: white;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .bar {
+      background: #ddd;
+      border-radius: 10px;
+      margin: 15px 0;
+      overflow: hidden;
+    }
+    .progress {
+      height: 20px;
+      background: #ff6b81;
+      width: 0%;
+      transition: width 0.5s ease-in-out;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 10px;
+      background-color: #ff4757;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #ff6b81;
+    }
+    input {
+      width: calc(100% - 30px);
+      padding: 10px 15px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    #form {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>🎂 생일 펀딩</h2>
+    <p id="amount">₩0 / ₩300,000</p>
+
+    <div class="bar">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <p id="percent">0.0%</p>
+
+    <button onclick="show()">후원하기</button>
+
+    <div id="form" style="display:none;">
+      <p style="font-weight: bold; color: #333;">카카오뱅크 123-456-7890</p>
+      <input id="name" placeholder="이름">
+      <input id="money" type="number" placeholder="금액">
+      <button onclick="fund()">입금 완료</button>
+    </div>
+  </div>
+
+  <script>
+  const goal = 300000;
+
+  function updateUI(total) {
+    const percent = Math.min((total / goal) * 100, 100);
+    document.getElementById("amount").innerText = `₩${total.toLocaleString()} / ₩${goal.toLocaleString()}`;
+    document.getElementById("percent").innerText = percent.toFixed(1) + "%";
+    document.getElementById("progress").style.width = percent + "%";
+  }
+
+  // 브라우저 로컬 저장소에서 데이터 불러오기
+  function loadData() {
+    try {
+      const savedData = localStorage.getItem("birthday_funding_total");
+      const total = savedData ? parseInt(savedData) : 0;
+      updateUI(total);
+    } catch(err) {
+      console.error("데이터 로드 실패:", err);
+      updateUI(0);
+    }
+  }
+
+  // 페이지 열릴 때 로드
+  loadData();
+
+  function show(){
+    document.getElementById("form").style.display="block";
+  }
+
+  function fund(){
+    const name = document.getElementById("name").value;
+    const money = parseInt(document.getElementById("money").value);
+
+    if (!name || isNaN(money) || money <= 0) {
+      alert("이름과 정확한 금액을 입력해주세요.");
+      return;
+    }
+
+    try {
+      // 기존 모금액 가져오기
+      const savedData = localStorage.getItem("birthday_funding_total");
+      const currentTotal = savedData ? parseInt(savedData) : 0;
+      
+      // 금액 추가
+      const newTotal = currentTotal + money;
+      localStorage.setItem("birthday_funding_total", newTotal.toString());
+      
+      // UI 업데이트
+      updateUI(newTotal);
+
+      alert("🎉 감사합니다!");
+      
+      // 입력창 초기화 및 숨기기
+      document.getElementById("name").value = "";
+      document.getElementById("money").value = "";
+      document.getElementById("form").style.display="none";
+    } catch(err) {
+      alert("오류가 발생했습니다.");
+    }
+  }
+  </script>
+</body>
+</html>
